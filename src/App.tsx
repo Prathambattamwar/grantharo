@@ -1,0 +1,68 @@
+import { useState, useEffect } from 'react';
+import { useAppStore } from '@/lib/store';
+import { Sidebar } from '@/components/layout/Sidebar';
+import { TopBar } from '@/components/layout/TopBar';
+import { Home } from '@/pages/Home';
+import { Library } from '@/pages/Library';
+import { Reader } from '@/pages/Reader';
+import { Settings } from '@/pages/Settings';
+import { Vocabulary } from '@/pages/Vocabulary';
+import { AIAssistant } from '@/components/AIAssistant';
+import { Activity, BookOpen, Settings as SettingsIcon, MessageCircle, Book } from 'lucide-react';
+
+type Route = 'home' | 'library' | 'reader' | 'vocabulary' | 'settings';
+
+const ROUTES: { key: Route; label: string; icon: React.ElementType }[] = [
+  { key: 'home', label: 'Home', icon: Activity },
+  { key: 'library', label: 'My Library', icon: BookOpen },
+  { key: 'reader', label: 'Reader', icon: BookOpen },
+  { key: 'vocabulary', label: 'Vocabulary', icon: Book },
+  { key: 'settings', label: 'Settings', icon: SettingsIcon },
+];
+
+export default function App() {
+  const { books, activeBook, isLoading, settings, sidebarOpen, setSidebarOpen, setActiveBook, init } = useAppStore();
+  const [route, setRoute] = useState<Route>('home');
+  const [aiOpen, setAiOpen] = useState(false);
+
+  useEffect(() => {
+    init();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-background text-text">
+        <div className="flex flex-col items-center gap-2">
+          <div className="w-10 h-10 rounded-full border-2 border-accent border-t-transparent animate-spin" />
+          <span className="text-muted">Loading Grantharo…</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-screen w-screen overflow-hidden bg-background text-text">
+      <Sidebar routes={ROUTES} active={route} onSelect={(k: string) => setRoute(k as Route)} open={sidebarOpen} onToggle={setSidebarOpen} />
+      <div className={`flex flex-col h-full w-full transition-all duration-300 ${sidebarOpen ? 'pl-14' : 'pl-0'}`}>
+        <TopBar active={route} onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
+        <main className="flex-1 overflow-y-auto bg-background p-6 md:p-8">
+          {route === 'home' && <Home books={books} />}
+          {route === 'library' && <Library books={books} onOpenBook={setActiveBook} />}
+          {route === 'reader' && <Reader book={activeBook} onBack={() => setRoute('library')} />}
+          {route === 'vocabulary' && <Vocabulary books={books} />}
+          {route === 'settings' && <Settings settings={settings} />}
+          {route === 'reader' && activeBook && settings.ai.enabled && (
+            <button
+              onClick={() => setAiOpen(true)}
+              className="fixed bottom-6 right-6 z-40 btn-primary"
+              aria-label="Ask this book"
+            >
+              <MessageCircle size={18} className="mr-2" /> Ask this book
+            </button>
+          )}
+        </main>
+        <AIAssistant book={activeBook} open={aiOpen && route === 'reader' && !!activeBook} onClose={() => setAiOpen(false)} />
+      </div>
+    </div>
+  );
+}
