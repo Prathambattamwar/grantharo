@@ -8,8 +8,7 @@ function createWindow() {
     height: 800,
     minWidth: 800,
     minHeight: 600,
-    title: 'Grantharo — Ebook Reader &amp; Knowledge Workspace',
-    icon: path.join(__dirname, '../src/assets/icon.png'),
+    title: 'GRANTHARO — Read deeply. Keep what matters.',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -29,6 +28,15 @@ function createWindow() {
     return { action: 'deny' };
   });
 }
+
+ipcMain.on('open-external', (_event, value) => {
+  try {
+    const url = new URL(String(value));
+    if (url.protocol === 'https:' || url.protocol === 'http:') shell.openExternal(url.href);
+  } catch {
+    // Ignore malformed or non-web external destinations.
+  }
+});
 
 app.whenReady().then(() => {
   createWindow();

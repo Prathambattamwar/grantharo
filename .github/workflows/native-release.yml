@@ -1,6 +1,7 @@
 name: Native Release
 on:
   push:
+    branches: [master]
     tags: ['v*']
   workflow_dispatch:
 permissions:
@@ -64,3 +65,4 @@ jobs:
         with:
           files: release-assets/**/*
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref, '-alpha') || contains(github.ref, '-beta') }}
