@@ -1,12 +1,19 @@
 import { create } from 'zustand';
-import type { Book, Collection, Annotation, VocabularyWord, UserSettings, ReadingSession } from '@/types';
+import type {
+  Book,
+  Collection,
+  Annotation,
+  VocabularyWord,
+  UserSettings,
+  ReadingSession,
+} from '@/types';
 import {
   getBooks, putBook, deleteBook,
   getCollections, putCollection,
   getAnnotations, putAnnotation, deleteAnnotation,
   getVocabulary, putVocabulary,
   getSettings, putSettings,
-  getReadingSessions,
+  getDB,
 } from '@/lib/db';
 import { DEFAULT_USER_SETTINGS } from '@/types';
 
@@ -33,18 +40,21 @@ interface AppState {
   updateAnnotation: (id: string, patch: Partial<Annotation>) => Promise<void>;
   removeAnnotation: (id: string) => Promise<void>;
 
-  // Reading sessions
-  readingSessions: ReadingSession[];
-  setReadingSessions: (s: ReadingSession[]) => void;
-
   // Vocabulary
   vocabulary: VocabularyWord[];
   setVocabulary: (v: VocabularyWord[]) => void;
   addVocabulary: (w: VocabularyWord) => Promise<void>;
+  updateVocabulary: (id: string, patch: Partial<VocabularyWord>) => Promise<void>;
+  removeVocabulary: (id: string) => Promise<void>;
 
   // Settings
   settings: UserSettings;
   updateSettings: (patch: Partial<UserSettings>) => Promise<void>;
+
+  // Reading sessions
+  readingSessions: ReadingSession[];
+  setReadingSessions: (s: ReadingSession[]) => void;
+  addReadingSession: (s: ReadingSession) => Promise<void>;
 
   // UI
   sidebarOpen: boolean;
@@ -59,8 +69,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   collections: [],
   annotations: [],
   vocabulary: [],
-  readingSessions: [],
   settings: DEFAULT_USER_SETTINGS,
+  readingSessions: [],
   isLoading: false,
   sidebarOpen: typeof window !== 'undefined' && window.innerWidth > 768,
 
@@ -93,8 +103,6 @@ export const useAppStore = create<AppState>((set, get) => ({
     await putAnnotation(a);
     set((s) => ({ annotations: [...s.annotations, a] }));
   },
-
-  setReadingSessions: (s) => set({ readingSessions: s }),
   updateAnnotation: async (id, patch) => {
     const ann = get().annotations.find((a) => a.id === id);
     if (!ann) return;
@@ -112,6 +120,20 @@ export const useAppStore = create<AppState>((set, get) => ({
     await putVocabulary(w);
     set((s) => ({ vocabulary: [...s.vocabulary, w] }));
   },
+  updateVocabulary: async (id, patch) => {
+    const w = get().vocabulary.find((v) => v.id === id);
+    if (!w) return;
+    const updated = { ...w, ...patch };
+    await putVocabulary(updated);
+    set((s) => ({ vocabulary: s.vocabulary.map((v) => (v.id === id ? updated : v)) }));
+  },
+  removeVocabulary: async (id) => {
+    const db = await getDB();
+    const tx = db.transaction('vocabulary', 'readwrite');
+    await tx.store.delete(id);
+    await tx.done;
+    set((s) => ({ vocabulary: s.vocabulary.filter((v) => v.id !== id) }));
+  },
 
   updateSettings: async (patch) => {
     const next = { ...get().settings, ...patch };
@@ -119,18 +141,26 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ settings: next });
   },
 
+  setReadingSessions: (s) => set({ readingSessions: s }),
+  addReadingSession: async (s) => {
+    const db = await getDB();
+    const tx = db.transaction('readingSessions', 'readwrite');
+    await tx.store.add(s);
+    await tx.done;
+    set((st) => ({ readingSessions: [...st.readingSessions, s] }));
+  },
+
   setSidebarOpen: (open) => set({ sidebarOpen: open }),
 
   init: async () => {
     set({ isLoading: true });
     try {
-      const [books, collections, annotations, vocabulary, settings, readingSessions] = await Promise.all([
+      const [books, collections, annotations, vocabulary, settings] = await Promise.all([
         getBooks(),
         getCollections(),
         getAnnotations(),
         getVocabulary(),
         getSettings(),
-        getReadingSessions(),
       ]);
       set({
         books,
@@ -138,7 +168,6 @@ export const useAppStore = create<AppState>((set, get) => ({
         annotations,
         vocabulary,
         settings: settings || DEFAULT_USER_SETTINGS,
-        readingSessions,
         isLoading: false,
       });
     } catch (e) {

@@ -24,7 +24,7 @@ const TYPE_FILTERS: { key: TypeFilter; label: string; icon: React.ElementType }[
   { key: 'bookmark', label: 'Bookmarks', icon: Bookmark },
 ];
 
-const TYPE_ICONS: Record<Annotation['type'], React.ElementType> = {
+const TYPE_ICONS: Record<string, React.ElementType> = {
   highlight: Highlighter,
   note: PenTool,
   bookmark: Bookmark,

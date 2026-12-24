@@ -22,31 +22,31 @@ export interface GrantharoDB extends DBSchema {
     value: VocabularyWord;
     indexes: { 'by-word': string; 'by-bookId': string };
   };
+  translationHistory: {
+    key: string;
+    value: TranslationHistory;
+    indexes: { 'by-createdAt': string; 'by-targetLang': string };
+  };
   settings: {
     key: string;
     value: UserSettings;
   };
   readingSessions: {
     key: string;
-    value: { id: string; bookId: string; startedAt: string; pagesRead: number; durationSec: number };
+    value: ReadingSession;
     indexes: { 'by-bookId': string };
-  };
-  translationHistory: {
-    key: string;
-    value: TranslationHistory;
-    indexes: { 'by-createdAt': string; 'by-targetLang': string };
   };
 }
 
 const DB_NAME = 'grantharo';
-const DB_VERSION = 2;
+const DB_VERSION = 1;
 
 let dbPromise: Promise<IDBPDatabase<GrantharoDB>> | null = null;
 
 export function getDB(): Promise<IDBPDatabase<GrantharoDB>> {
   if (!dbPromise) {
     dbPromise = openDB<GrantharoDB>(DB_NAME, DB_VERSION, {
-      upgrade(db, oldVersion) {
+      upgrade(db) {
         const books = db.createObjectStore('books', { keyPath: 'id' });
         books.createIndex('by-status', 'status');
         books.createIndex('by-addedAt', 'addedAt');
@@ -64,12 +64,9 @@ export function getDB(): Promise<IDBPDatabase<GrantharoDB>> {
 
         db.createObjectStore('settings', { keyPath: 'key' });
         db.createObjectStore('readingSessions', { keyPath: 'id' }).createIndex('by-bookId', 'bookId');
-
-        if (oldVersion < 2) {
-          const history = db.createObjectStore('translationHistory', { keyPath: 'id' });
-          history.createIndex('by-createdAt', 'createdAt');
-          history.createIndex('by-targetLang', 'targetLang');
-        }
+        const translationHistory = db.createObjectStore('translationHistory', { keyPath: 'id' });
+        translationHistory.createIndex('by-createdAt', 'createdAt');
+        translationHistory.createIndex('by-targetLang', 'targetLang');
       },
     });
   }
@@ -108,6 +105,11 @@ export async function putCollection(c: Collection): Promise<void> {
   await db.put('collections', c);
 }
 
+export async function deleteCollection(id: string): Promise<void> {
+  const db = await getDB();
+  await db.delete('collections', id);
+}
+
 // Annotations
 export async function getAnnotations(bookId?: string): Promise<Annotation[]> {
   const db = await getDB();
@@ -136,6 +138,11 @@ export async function putVocabulary(w: VocabularyWord): Promise<void> {
   await db.put('vocabulary', w);
 }
 
+export async function deleteVocabulary(id: string): Promise<void> {
+  const db = await getDB();
+  await db.delete('vocabulary', id);
+}
+
 // Settings
 export async function getSettings(): Promise<UserSettings | null> {
   const db = await getDB();
@@ -156,27 +163,23 @@ export async function addReadingSession(s: ReadingSession): Promise<void> {
 
 export async function getReadingSessions(): Promise<ReadingSession[]> {
   const db = await getDB();
-  return db.getAll('readingSessions');
+  return db.getAllFromIndex('readingSessions', 'by-bookId');
 }
 
 // Translation history
-export async function getTranslationHistory(limit = 50): Promise<TranslationHistory[]> {
-  const db = await getDB();
-  const all = await db.getAllFromIndex('translationHistory', 'by-createdAt');
-  return all.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
-}
-
 export async function addTranslationHistory(entry: TranslationHistory): Promise<void> {
   const db = await getDB();
-  const all = await db.getAllFromIndex('translationHistory', 'by-createdAt');
-  if (all.length >= 200) {
-    const toRemove = all.slice(0, all.length - 199);
-    await Promise.all(toRemove.map((e) => db.delete('translationHistory', e.id)));
-  }
   await db.add('translationHistory', entry);
+}
+
+export async function getTranslationHistory(): Promise<TranslationHistory[]> {
+  const db = await getDB();
+  return db.getAllFromIndex('translationHistory', 'by-createdAt');
 }
 
 export async function clearTranslationHistory(): Promise<void> {
   const db = await getDB();
-  await db.clear('translationHistory');
+  const tx = db.transaction('translationHistory', 'readwrite');
+  await tx.store.clear();
+  await tx.done;
 }

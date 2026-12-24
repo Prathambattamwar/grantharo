@@ -1,9 +1,66 @@
+export type BookFormat =
+  | 'epub'
+  | 'pdf'
+  | 'mobi'
+  | 'azw3'
+  | 'fb2'
+  | 'cbz'
+  | 'txt'
+  | 'html'
+  | 'md'
+  | 'docx'
+  | 'rtf';
+
+export type ReadingStatus = 'unread' | 'reading' | 'finished' | 'archived';
+
+export type HighlightStyle = 'highlight' | 'underline' | 'squiggly';
+
+export type HighlightColor =
+  | 'yellow'
+  | 'red'
+  | 'green'
+  | 'blue'
+  | 'violet'
+  | string;
+
+export const DEFAULT_HIGHLIGHT_COLORS: HighlightColor[] = [
+  'yellow',
+  'red',
+  'green',
+  'blue',
+  'violet',
+];
+
+export type BookNoteType = 'bookmark' | 'annotation' | 'excerpt' | 'notebook' | 'highlight' | 'note';
+
+export type NotebookTab = 'notes' | 'ai' | 'dictionary';
+
+export interface BookLocation {
+  cfi?: string;
+  page?: number;
+  offset?: number;
+  chapter?: string;
+}
+
+export interface UserHighlightColor {
+  hex: string;
+  label?: string;
+}
+
+export interface ReadingSession {
+  id: string;
+  bookId: string;
+  startedAt: string;
+  pagesRead: number;
+  durationSec: number;
+}
+
 export type Book = {
   id: string;
   title: string;
   author: string;
   publisher?: string;
-  format: 'epub' | 'pdf' | 'mobi' | 'azw3' | 'fb2' | 'cbz' | 'txt' | 'html' | 'md' | 'docx' | 'rtf';
+  format: BookFormat;
   path: string;
   size: number;
   coverPath?: string;
@@ -11,45 +68,55 @@ export type Book = {
   progress: number; // 0-100
   lastReadAt?: string;
   addedAt: string;
-  status: 'unread' | 'reading' | 'finished' | 'archived';
+  status: ReadingStatus;
   rating?: number; // 1-5
   tags: string[];
   collections: string[];
   isFavorite: boolean;
-  lastPosition?: { chapter?: string; cfi?: string; page?: number; offset?: number };
+  highlightColor?: HighlightColor;
+  lastPosition?: BookLocation;
+  series?: string;
+  seriesIndex?: number;
+  language?: string;
+  isbn?: string;
 };
 
-export type Collection = {
+export interface Collection {
   id: string;
   name: string;
   color: string;
   bookIds: string[];
   createdAt: string;
-};
+}
 
-export type Annotation = {
+export interface Annotation {
   id: string;
   bookId: string;
   chapterId?: string;
-  type: 'highlight' | 'note' | 'bookmark';
-  color?: string;
+  type: BookNoteType;
+  color?: HighlightColor;
+  style?: HighlightStyle;
   text?: string;
   note?: string;
-  location: { cfi?: string; page?: number; offset?: number };
+  location: BookLocation;
   excerpt: string;
   createdAt: string;
   updatedAt: string;
-};
+}
 
-export type ReadingSession = {
-  id: string;
-  bookId: string;
-  startedAt: string; // ISO timestamp
-  pagesRead: number;
-  durationSec: number; // seconds
-};
+export interface Highlight extends Annotation {
+  type: 'highlight';
+}
 
-export type VocabularyWord = {
+export interface Note extends Annotation {
+  type: 'note';
+}
+
+export interface Bookmark extends Annotation {
+  type: 'bookmark';
+}
+
+export interface VocabularyWord {
   id: string;
   word: string;
   definition?: string;
@@ -59,26 +126,12 @@ export type VocabularyWord = {
   antonyms: string[];
   origin?: string;
   bookId?: string;
-  location?: { cfi?: string; page?: number };
+  location?: BookLocation;
   isFavorite: boolean;
   createdAt: string;
-};
+}
 
-export type Highlight = Annotation & { type: 'highlight' };
-export type Note = Annotation & { type: 'note' };
-export type Bookmark = Annotation & { type: 'bookmark' };
-
-export type TranslationHistory = {
-  id: string;
-  sourceText: string;
-  translatedText: string;
-  sourceLang?: string;
-  targetLang: string;
-  provider: string;
-  createdAt: string;
-};
-
-export type ReadingSettings = {
+export interface ReadingSettings {
   fontFamily: 'serif' | 'sans-serif' | 'monospace';
   fontSize: number; // px
   fontWeight: number;
@@ -89,19 +142,54 @@ export type ReadingSettings = {
   margin: number;
   textAlign: 'left' | 'center' | 'justify';
   columns: 1 | 2;
-  pageWidth: number; // px or %
+  pageWidth: number; // px
   theme: 'light' | 'dark' | 'sepia' | 'warm-paper';
   customColors?: { background: string; text: string; accent: string };
-};
+  highlightColor: HighlightColor;
+}
 
-export type UserSettings = {
+export interface TTSSettings {
+  enabled: boolean;
+  rate: number;
+  voice?: string;
+  language: string;
+}
+
+export interface DictionarySettings {
+  enabled: boolean;
+  provider: 'offline' | 'wiktionary';
+}
+
+export interface TranslationSettings {
+  enabled: boolean;
+  provider: 'browser' | 'google' | 'deepl' | 'offline';
+  targetLang: string;
+}
+
+export interface AISettings {
+  enabled: boolean;
+  provider: 'none' | 'openai-compatible' | 'nvidia' | 'local';
+  apiKey?: string;
+}
+
+export interface UserSettings {
   reading: ReadingSettings;
-  tts: { enabled: boolean; rate: number; voice?: string; language: string };
-  dictionary: { enabled: boolean; provider: string };
-  translation: { enabled: boolean; provider: string; targetLang: string };
-  ai: { enabled: boolean; provider: string; apiKey?: string };
+  tts: TTSSettings;
+  dictionary: DictionarySettings;
+  translation: TranslationSettings;
+  ai: AISettings;
   keyboardShortcuts: boolean;
-};
+}
+
+export interface TranslationHistory {
+  id: string;
+  sourceText: string;
+  translatedText: string;
+  sourceLang?: string;
+  targetLang: string;
+  provider: string;
+  createdAt: string;
+}
 
 export const DEFAULT_READING_SETTINGS: ReadingSettings = {
   fontFamily: 'serif',
@@ -116,6 +204,7 @@ export const DEFAULT_READING_SETTINGS: ReadingSettings = {
   columns: 1,
   pageWidth: 600,
   theme: 'sepia',
+  highlightColor: 'yellow',
 };
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
@@ -126,3 +215,14 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   ai: { enabled: false, provider: 'none' },
   keyboardShortcuts: true,
 };
+
+export interface DictionaryEntry {
+  word: string;
+  phonetic?: string;
+  partOfSpeech?: string;
+  definition: string;
+  synonyms: string[];
+  antonyms: string[];
+  origin?: string;
+  source: 'offline' | 'wiktionary';
+}
