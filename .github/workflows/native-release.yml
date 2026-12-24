@@ -44,6 +44,7 @@ jobs:
         shell: bash
         run: |
           SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          set +o pipefail
           yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses
       - name: Install Android SDK packages
         shell: bash
