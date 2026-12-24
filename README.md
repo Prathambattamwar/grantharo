@@ -54,7 +54,7 @@ Metadata and annotations are stored in IndexedDB. Newly imported original files 
 | Windows | Electron | Packaging scaffold; CI validation required |
 | Android | Capacitor | Native scaffold; CI/device validation required |
 
-Vercel hosts the web build. GitHub Actions builds native artefacts; Vercel does not host native installers.
+Vercel hosts the public product website at `/` and the browser reader at `/app`. GitHub Actions builds native artefacts; Vercel does not host native installers. The Windows preview installer is currently available as a ZIP workflow artifact; the Android APK is still under build validation.
 
 ## Documentation
 [Architecture](ARCHITECTURE.md) · [Features](FEATURES.md) · [Design](DESIGN_SYSTEM.md) · [Database](DATABASE_SCHEMA.md) · [Provider boundaries](API_DESIGN.md) · [Platforms](PLATFORM_SUPPORT.md) · [Security](SECURITY.md) · [Build and release](BUILD_AND_RELEASE.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Diagrams](docs/diagrams/)

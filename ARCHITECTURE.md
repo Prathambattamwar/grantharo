@@ -25,7 +25,9 @@ This avoids discarding the existing Android/Windows scaffolds during foundation 
 ## Boundaries
 | Path | Responsibility |
 |---|---|
-| `src/App.tsx` | App shell and navigation |
+| `src/main.tsx` | Selects the public landing page at `/` on web; native shells and `/app` load the reader app |
+| `src/pages/LandingPage.tsx` | Public marketing, platform downloads, FAQs and web-reader entry |
+| `src/App.tsx` | Reader app shell and navigation |
 | `src/pages/` | Screens |
 | `src/components/` | Reusable UI |
 | `src/lib/db.ts` | IndexedDB schema |

@@ -23,3 +23,10 @@
 | Vercel web deployment | Configured | Rebuild from Git-backed source and review access protection |
 
 **Implemented** means a code path is wired. **Partially implemented** means meaningful gaps remain. Use **Tested** only after reproducible testing on that platform.
+
+
+## Public website
+- Implemented: responsive product landing page at `/`, navigation, FAQ accordion, platform cards, feature sections, and web-reader link at `/app`.
+- Implemented: Windows preview artifact download link from GitHub Actions (ZIP contains the setup installer).
+- Partially implemented: Android download card; links to build status because no verified APK artifact exists yet.
+- The website mock UI is illustrative, not a claim that every pictured study feature is already implemented.
