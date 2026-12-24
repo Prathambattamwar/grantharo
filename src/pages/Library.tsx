@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   Search, Filter, LayoutGrid, LayoutList, Plus, Book as BookIcon,
-  ArrowDownWideNarrow, X, LoaderCircle,
+  X, LoaderCircle,
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { createBookRecord } from '@/lib/bookFiles';

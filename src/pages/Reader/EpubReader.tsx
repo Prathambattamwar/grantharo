@@ -148,9 +148,7 @@ export function EpubReader({ book, onBack }: { book: Book; onBack: () => void })
     if (ttsPlaying) { stop(); return; }
     const text = renditionRef.current?.getContents?.()
       ?.map((content: any) => content.document?.body?.innerText ?? '')
-      .join('
-
-') ?? '';
+      .join('\\n\\n') ?? '';
     if (text.trim()) speak(text, { rate: 1 });
   };
 
