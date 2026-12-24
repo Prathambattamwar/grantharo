@@ -8,6 +8,7 @@ import {
   Highlighter,
 } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
+import type { Book } from '@/types';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopBar } from '@/components/layout/TopBar';
 import { Home } from '@/pages/Home';
@@ -49,6 +50,11 @@ export default function App() {
   const [route, setRoute] = useState<Route>('home');
   const [aiOpen, setAiOpen] = useState(false);
 
+  const openBook = (book: Book | null) => {
+    setActiveBook(book);
+    if (book) setRoute('reader');
+  };
+
   useEffect(() => {
     init();
   }, []);
@@ -77,7 +83,7 @@ export default function App() {
         <TopBar active={route} onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
         <main className="flex-1 overflow-y-auto bg-background p-6 md:p-8">
           {route === 'home' && <Home books={books} />}
-          {route === 'library' && <Library books={books} onOpenBook={setActiveBook} />}
+          {route === 'library' && <Library books={books} onOpenBook={openBook} />}
           {route === 'reader' && (
             <Reader book={activeBook} onBack={() => setRoute('library')} />
           )}

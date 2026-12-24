@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">GRANTHARO</title><desc id="desc">Original open-book mark in a warm editorial palette.</desc>
+<rect width="512" height="512" rx="108" fill="#2C241E"/>
+<path d="M88 154c63-22 119-12 168 24v206c-50-32-106-40-168-18V154Z" fill="#F7F1E3"/>
+<path d="M424 154c-63-22-119-12-168 24v206c50-32 106-40 168-18V154Z" fill="#EDE3CE"/>
+<path d="M256 178v206" stroke="#9E5A3A" stroke-width="12" stroke-linecap="round"/>
+<path d="M122 205c43-9 80-4 112 14M122 250c43-9 80-4 112 14M122 295c43-9 80-4 112 14M390 205c-43-9-80-4-112 14M390 250c-43-9-80-4-112 14M390 295c-43-9-80-4-112 14" fill="none" stroke="#9E5A3A" stroke-width="9" stroke-linecap="round" opacity=".78"/>
+<path d="M91 394c57-20 112-14 165 16 53-30 108-36 165-16" fill="none" stroke="#D7A27E" stroke-width="12" stroke-linecap="round"/>
+</svg>

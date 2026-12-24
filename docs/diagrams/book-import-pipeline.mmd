@@ -1,0 +1,7 @@
+flowchart TD
+  START[Select files] --> CHECK[Extension and duplicate check]
+  CHECK -->|unsupported| ERROR[Actionable error]
+  CHECK -->|supported| STORE[Store original Blob]
+  STORE --> RECORD[Create metadata]
+  RECORD --> REF[Stable book-file reference]
+  REF --> DONE[Show in library]

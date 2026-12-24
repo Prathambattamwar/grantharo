@@ -1,0 +1,10 @@
+flowchart LR
+  PICKER[File picker] --> VALIDATE[Validate]
+  VALIDATE --> BLOB[(bookFiles Blob store)]
+  VALIDATE --> META[Book metadata]
+  META --> LIBRARY[Library]
+  LIBRARY --> OPEN[Open book]
+  OPEN --> RESOLVE[Resolve Blob]
+  RESOLVE --> URL[Temporary object URL]
+  URL --> RENDER[EPUB/PDF renderer]
+  RENDER --> CLEANUP[Revoke URL on close]

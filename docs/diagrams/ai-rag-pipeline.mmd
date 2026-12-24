@@ -1,0 +1,10 @@
+flowchart TD
+  USER[User question] --> CONSENT[Provider configured and request approved?]
+  CONSENT -->|no| LOCAL[Keep to local search/reading]
+  CONSENT -->|yes| EXTRACT[Extract book text]
+  EXTRACT --> CHUNK[Chunk with page/chapter references]
+  CHUNK --> RETRIEVE[Retrieve relevant passages]
+  RETRIEVE --> PROVIDER[Configured AI provider]
+  PROVIDER --> ANSWER[Generate answer]
+  ANSWER --> CITE[Show supporting references]
+  CITE --> USER

@@ -1,0 +1,8 @@
+flowchart TD
+  PUSH[Push to GitHub master] --> VERCEL[Vercel Git integration]
+  VERCEL --> INSTALL[npm ci]
+  INSTALL --> BUILD[npm run build]
+  BUILD --> OUTPUT[dist static output]
+  OUTPUT --> DEPLOY[Deploy to Vercel]
+  DEPLOY --> ROUTE[SPA fallback rewrite]
+  ROUTE --> WEB[grantharo.vercel.app]

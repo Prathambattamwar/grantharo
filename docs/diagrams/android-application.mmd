@@ -1,0 +1,8 @@
+flowchart TB
+  USER[Android user] --> APP[GRANTHARO app]
+  APP --> CAP[Capacitor runtime]
+  CAP --> WEBVIEW[Shared React WebView]
+  WEBVIEW --> CORE[Reader and library services]
+  CORE --> STORE[(WebView IndexedDB)]
+  CAP -. future plugin .-> PICKER[Document picker]
+  CAP -. future plugin .-> AUDIO[Background audio]

@@ -1,0 +1,13 @@
+flowchart TB
+  UI[React + TypeScript UI] --> STATE[Zustand state]
+  STATE --> SERVICES[Domain services]
+  SERVICES --> DB[(IndexedDB)]
+  SERVICES --> EPUB[epub.js]
+  SERVICES --> PDF[PDF.js]
+  UI --> WEB[Vite web build]
+  UI --> WIN[Electron Windows]
+  UI --> AND[Capacitor Android]
+  WEB --> VERCEL[Vercel static hosting]
+  WIN --> DESKTOP[Windows installer]
+  AND --> APK[Android APK]
+  SERVICES -. optional .-> AI[User-configured AI]

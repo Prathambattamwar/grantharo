@@ -1,0 +1,8 @@
+flowchart LR
+  A[Device A local data] --> EXPORT[User export]
+  EXPORT --> ENCRYPT[Optional client-side encryption]
+  ENCRYPT --> REMOTE[User-selected storage]
+  REMOTE --> IMPORT[User imports on Device B]
+  IMPORT --> VALIDATE[Validate and resolve conflicts]
+  VALIDATE --> B[Device B local data]
+  NOTE[Automatic sync is not implemented] -.-> REMOTE

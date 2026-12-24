@@ -1,47 +1,71 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import {
+  Search, Filter, LayoutGrid, LayoutList, Plus, Book as BookIcon,
+  ArrowDownWideNarrow, X, LoaderCircle,
+} from 'lucide-react';
 import { useAppStore } from '@/lib/store';
+import { createBookRecord } from '@/lib/bookFiles';
 import type { Book } from '@/types';
-import { Search, Filter, LayoutGrid, LayoutList, Plus, Book as LucideBook } from 'lucide-react';
 
-export function Library({ books, onOpenBook }: { books: Book[]; onOpenBook: (b: Book | null) => void }) {
+type SortMode = 'recent' | 'title' | 'author' | 'progress';
+
+export function Library({ books, onOpenBook }: {
+  books: Book[];
+  onOpenBook: (book: Book | null) => void;
+}) {
   const [query, setQuery] = useState('');
   const [view, setView] = useState<'grid' | 'list'>('grid');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'unread' | 'reading' | 'finished' | 'archived'>('all');
-
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [sortMode, setSortMode] = useState<SortMode>('recent');
+  const [importing, setImporting] = useState(false);
+  const [importMessage, setImportMessage] = useState('');
   const { addBook } = useAppStore();
 
-  const filtered = books.filter((b) => {
-    const matchesQuery =
-      b.title.toLowerCase().includes(query.toLowerCase()) ||
-      b.author.toLowerCase().includes(query.toLowerCase());
-    const matchesStatus = statusFilter === 'all' || b.status === statusFilter;
-    return matchesQuery && matchesStatus;
-  });
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    const matches = books.filter((book) => {
+      const haystack = [book.title, book.author, book.publisher ?? '', ...(book.tags ?? [])].join(' ').toLowerCase();
+      return (!term || haystack.includes(term)) && (statusFilter === 'all' || book.status === statusFilter);
+    });
+    return matches.sort((a, b) => {
+      if (sortMode === 'title') return a.title.localeCompare(b.title);
+      if (sortMode === 'author') return a.author.localeCompare(b.author);
+      if (sortMode === 'progress') return b.progress - a.progress;
+      return new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime();
+    });
+  }, [books, query, statusFilter, sortMode]);
 
-  const handleImport = async () => {
+  const handleImport = () => {
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
-    input.accept = '.epub,.pdf,.mobi,.azw3,.fb2,.cbz,.txt,.html,.md';
-    input.onchange = async (e) => {
-      const target = e.target as HTMLInputElement | null;
-      const files = target?.files ? Array.from(target.files) : [];
-      for (const file of files) {
-        const book: Book = {
-          id: crypto.randomUUID(),
-          title: file.name.replace(/\.[^/.]+$/, ''),
-          author: 'Unknown',
-          format: ((file.name.split('.').pop() as string) || 'epub') as Book['format'],
-          path: URL.createObjectURL(file),
-          size: file.size,
-          progress: 0,
-          status: 'unread',
-          tags: [],
-          collections: [],
-          isFavorite: false,
-          addedAt: new Date().toISOString(),
-        };
-        await addBook(book);
+    input.accept = '.epub,.pdf,.mobi,.azw,.azw3,.fb2,.cbz,.txt,.html,.htm,.md,.markdown,.docx,.rtf';
+    input.onchange = async () => {
+      const files = Array.from(input.files ?? []);
+      if (!files.length) return;
+      setImporting(true);
+      setImportMessage('');
+      let imported = 0;
+      let skipped = 0;
+      const errors: string[] = [];
+      try {
+        for (const file of files) {
+          const title = file.name.replace(/\.[^/.]+$/, '').toLowerCase();
+          const duplicate = books.some((book) => book.title.toLowerCase() === title && book.size === file.size);
+          if (duplicate) { skipped += 1; continue; }
+          try {
+            const record = await createBookRecord(file);
+            await addBook(record);
+            imported += 1;
+          } catch (error) {
+            errors.push(error instanceof Error ? error.message : String(error));
+          }
+        }
+        const summary = 'Imported ' + imported + '; skipped ' + skipped + ' duplicate(s).';
+        setImportMessage(errors.length ? summary + ' ' + errors[0] : summary);
+      } finally {
+        setImporting(false);
+        input.value = '';
       }
     };
     input.click();
@@ -49,84 +73,94 @@ export function Library({ books, onOpenBook }: { books: Book[]; onOpenBook: (b: 
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <LucideBook size={24} className="text-accent" />
-          <h1 className="text-2xl font-serif font-bold text-text tracking-tight">My Library</h1>
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <div className="flex items-center gap-2 text-accent">
+            <BookIcon size={19} />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.22em]">Your collection</span>
+          </div>
+          <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-text">My Library</h1>
+          <p className="mt-1 text-sm text-muted">A quiet place for everything you want to read.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <button className="btn-ghost" onClick={handleImport} title="Import books">
-            <Plus size={18} /> Import
+        <button className="btn-primary gap-2" onClick={handleImport} disabled={importing}>
+          {importing ? <LoaderCircle size={17} className="animate-spin" /> : <Plus size={17} />}
+          {importing ? 'Importing…' : 'Import books'}
+        </button>
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3 md:flex-row md:items-center">
+        <div className="relative min-w-0 flex-1">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input type="search" placeholder="Search titles, authors, publishers, tags…" value={query}
+            onChange={(event) => setQuery(event.target.value)} className="input pl-10" />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Filter size={16} className="text-muted" />
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="input w-auto min-w-32">
+            <option value="all">All books</option>
+            <option value="unread">Unread</option>
+            <option value="reading">Currently reading</option>
+            <option value="finished">Finished</option>
+            <option value="archived">Archived</option>
+          </select>
+          <select value={sortMode} onChange={(event) => setSortMode(event.target.value as SortMode)} className="input w-auto min-w-32" aria-label="Sort books">
+            <option value="recent">Recently added</option>
+            <option value="title">Title</option>
+            <option value="author">Author</option>
+            <option value="progress">Progress</option>
+          </select>
+          <button className="btn-ghost" onClick={() => setView(view === 'grid' ? 'list' : 'grid')} title={view === 'grid' ? 'Switch to list' : 'Switch to grid'}>
+            {view === 'grid' ? <LayoutList size={18} /> : <LayoutGrid size={18} />}
           </button>
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-4">
-        <div className="relative flex-1 w-80">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input
-            type="text"
-            placeholder="Search title, author, tags…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="input pl-10"
-          />
+      {importMessage && (
+        <div role="status" className="flex items-start justify-between gap-3 rounded-lg border border-border bg-background px-4 py-3 text-sm text-muted">
+          <span>{importMessage}</span>
+          <button onClick={() => setImportMessage('')} aria-label="Dismiss import message"><X size={15} /></button>
         </div>
-        <div className="flex items-center gap-2">
-          <Filter size={18} className="text-muted" />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as any)}
-            className="input bg-background"
-          >
-            <option value="all">All status</option>
-            <option value="unread">Unread</option>
-            <option value="reading">Reading</option>
-            <option value="finished">Finished</option>
-            <option value="archived">Archived</option>
-          </select>
-        </div>
-        <button
-          onClick={() => setView(view === 'grid' ? 'list' : 'grid')}
-          className="btn-ghost"
-          title={`Switch to ${view === 'grid' ? 'list' : 'grid'} view`}
-        >
-          {view === 'grid' ? <LayoutList size={18} /> : <LayoutGrid size={18} />}
-        </button>
-      </div>
+      )}
 
-      <div className={`${view === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4' : 'space-y-2'}`}>
-        {filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-muted">
-            <LucideBook size={48} className="opacity-30 mb-3" />
-            <p>No books found</p>
-            {query && <button className="mt-2 text-xs text-accent hover:underline">Clear search</button>}
+      {filtered.length === 0 ? (
+        <div className="flex min-h-[320px] flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface/50 px-6 text-center">
+          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-border bg-background text-accent"><BookIcon size={27} strokeWidth={1.4} /></div>
+          <h2 className="font-serif text-xl font-semibold text-text">{books.length ? 'No matching books' : 'Your library begins here'}</h2>
+          <p className="mt-2 max-w-sm text-sm leading-6 text-muted">
+            {books.length ? 'Try another search or filter, or clear the current search.' : 'Import an EPUB, PDF, or text document. Your book files are stored on this device.'}
+          </p>
+          <div className="mt-4 flex gap-2">
+            {books.length > 0 && <button className="btn-ghost gap-1" onClick={() => { setQuery(''); setStatusFilter('all'); }}><X size={15} /> Clear filters</button>}
+            <button className="btn-primary gap-2" onClick={handleImport}><Plus size={16} /> Import a book</button>
           </div>
-        ) : (
-          filtered.map((book) => (
-            <div
-              key={book.id}
-              onClick={() => onOpenBook(book)}
-              className={view === 'grid' ? 'book-card cursor-pointer' : 'book-card flex items-center justify-between cursor-pointer'}
-            >
-              <div className="flex-1">
-                <div className="text-text font-medium">{book.title}</div>
-                <div className="text-muted text-xs">{book.author}</div>
-                <div className="flex items-center gap-1 mt-1">
-                  <span className="px-2 py-0.5 rounded text-[10px] border border-border text-muted">{book.format.toUpperCase()}</span>
-                  <span className="text-xs text-muted">{Math.round(book.size / 1024)} KB</span>
+        </div>
+      ) : (
+        <div className={view === 'grid' ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'space-y-2'}>
+          {filtered.map((book) => (
+            <button key={book.id} type="button" onClick={() => onOpenBook(book)}
+              className={view === 'grid'
+                ? 'group flex min-h-48 flex-col justify-between rounded-xl border border-border bg-surface p-5 text-left transition-colors hover:border-accent/60 hover:bg-surface/80'
+                : 'group flex w-full items-center justify-between gap-4 rounded-lg border border-border bg-surface px-4 py-3 text-left transition-colors hover:border-accent/60'}>
+              <div className="flex min-w-0 items-start gap-3">
+                <div className="flex h-16 w-12 shrink-0 items-center justify-center rounded-md border border-border bg-background text-[10px] font-semibold uppercase tracking-wider text-accent">{book.format}</div>
+                <div className="min-w-0">
+                  <div className="line-clamp-2 font-serif text-lg font-semibold leading-snug text-text">{book.title}</div>
+                  <div className="mt-1 truncate text-sm text-muted">{book.author || 'Unknown author'}</div>
+                  {book.publisher && <div className="mt-1 truncate text-xs text-muted">{book.publisher}</div>}
                 </div>
               </div>
-              <div className="text-right text-xs text-muted">
-                {book.progress}% complete
+              <div className="mt-5 flex items-center justify-between gap-3 text-xs text-muted">
+                <span className="rounded-full border border-border px-2 py-1 uppercase">{book.status}</span>
+                <span>{Math.round(book.progress)}% read</span>
               </div>
-            </div>
-          ))
-        )}
-      </div>
-
-      <div className="text-xs text-muted text-center">
-        {filtered.length} of {books.length} books
+              <div className="mt-2 h-1 overflow-hidden rounded-full bg-border"><div className="h-full rounded-full bg-accent" style={{ width: Math.max(0, Math.min(100, book.progress)) + '%' }} /></div>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="flex items-center justify-between text-xs text-muted">
+        <span>{filtered.length} of {books.length} books</span>
+        <span>Stored on this device</span>
       </div>
     </div>
   );

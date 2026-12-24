@@ -1,0 +1,8 @@
+flowchart TB
+  USER[Windows user] --> ELECTRON[Electron main process]
+  ELECTRON --> WINDOW[Hardened BrowserWindow]
+  WINDOW --> UI[Shared React app]
+  UI --> DOMAIN[Domain services]
+  DOMAIN --> DB[(IndexedDB)]
+  ELECTRON --> PRELOAD[Minimal preload bridge]
+  PRELOAD --> SAFE[Validated native APIs]

@@ -1,0 +1,13 @@
+flowchart TD
+  OPEN[Open book] --> LOOKUP[Find book file]
+  LOOKUP -->|found| URL[Create temporary URL]
+  LOOKUP -->|missing| ERROR[Request re-import]
+  URL --> TYPE{Format}
+  TYPE -->|EPUB| EPUB[epub.js]
+  TYPE -->|PDF| PDF[PDF.js]
+  TYPE -->|TXT/HTML/MD| TEXT[Text reader]
+  EPUB --> SAVE[Persist progress]
+  PDF --> SAVE
+  TEXT --> SAVE
+  SAVE --> CLOSE[Close reader]
+  CLOSE --> REVOKE[Revoke URL]

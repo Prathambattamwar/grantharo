@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useAppStore } from '@/lib/store';
+import { resolveBookAsset } from '@/lib/bookFiles';
 import type { Book, Annotation } from '@/types';
 import { v4 as uuidv4 } from 'uuid';
 import { defineWord, type DictionaryEntry } from '@/lib/dictionary';
@@ -67,25 +68,40 @@ export function PdfReader({ book, onBack }: { book: Book; onBack: () => void }) 
   }, [pdfDoc, zoom, rendering]);
 
   useEffect(() => {
-    const loadingTask = pdfjsLib.getDocument(book.path);
-    loadingTask.promise.then((doc: any) => {
-      setPdfDoc(doc);
-      setTotalPages(doc.numPages);
-      setPageNum(1);
-      setProgress(0);
-      renderPage(1);
-    });
-    return () => {
-      loadingTask.destroy();
+    let cancelled = false;
+    let loadingTask: any;
+    let releaseAsset: () => void = () => undefined;
+
+    const openPdf = async () => {
+      try {
+        const asset = await resolveBookAsset(book.id, book.path);
+        releaseAsset = asset.release;
+        if (cancelled) { releaseAsset(); return; }
+        loadingTask = pdfjsLib.getDocument(asset.url);
+        const document = await loadingTask.promise;
+        if (cancelled) return;
+        setPdfDoc(document);
+        setTotalPages(document.numPages);
+        setPageNum(Math.max(1, Math.min(document.numPages, book.lastPosition?.page ?? 1)));
+      } catch (reason) {
+        console.error('Unable to open PDF', reason);
+      }
     };
-  }, [book, renderPage]);
+
+    void openPdf();
+    return () => {
+      cancelled = true;
+      loadingTask?.destroy?.();
+      releaseAsset();
+    };
+  }, [book.id, book.path, book.lastPosition?.page]);
 
   useEffect(() => {
     renderPage(pageNum);
     if (book.id && totalPages > 0) {
       const p = Math.round((pageNum / totalPages) * 100);
       setProgress(p);
-      updateBook(book.id, { progress: p, status: 'reading', totalPages } as any);
+      updateBook(book.id, { progress: p, status: p >= 100 ? 'finished' : 'reading', totalPages, lastReadAt: new Date().toISOString(), lastPosition: { page: pageNum } });
     }
   }, [pageNum, totalPages, book, updateBook]);
 

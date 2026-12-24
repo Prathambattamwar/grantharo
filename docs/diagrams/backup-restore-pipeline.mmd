@@ -1,0 +1,8 @@
+flowchart TD
+  EXPORT[Export request] --> COLLECT[Collect metadata and study data]
+  COLLECT --> ARCHIVE[Versioned backup archive]
+  ARCHIVE --> DOWNLOAD[Save user-controlled file]
+  RESTORE[Choose backup] --> VALIDATE[Validate version and structure]
+  VALIDATE -->|invalid| ERROR[Keep current data and show error]
+  VALIDATE -->|valid| REVIEW[Review import summary]
+  REVIEW --> APPLY[Apply selected restore strategy]

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-labelledby="title">
+<title id="title">An open book waiting in an empty library</title>
+<rect x="116" y="64" width="408" height="292" rx="22" fill="#EDE3CE"/>
+<path d="M320 126c-69-36-125-33-184-12v178c64-20 122-19 184 15 62-34 120-35 184-15V114c-59-21-115-24-184 12Z" fill="#F7F1E3" stroke="#9E5A3A" stroke-width="8" stroke-linejoin="round"/>
+<path d="M320 126v181M171 166c43-10 79-7 111 10M171 207c43-10 79-7 111 10M469 166c-43-10-79-7-111 10M469 207c-43-10-79-7-111 10" fill="none" stroke="#9E5A3A" stroke-width="7" stroke-linecap="round" opacity=".7"/>
+<circle cx="118" cy="106" r="13" fill="#D7A27E"/><circle cx="526" cy="300" r="10" fill="#D7A27E"/>
+<path d="M245 360h150" stroke="#9E5A3A" stroke-width="8" stroke-linecap="round" opacity=".6"/>
+</svg>

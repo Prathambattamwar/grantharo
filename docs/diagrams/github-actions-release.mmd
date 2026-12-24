@@ -1,0 +1,10 @@
+flowchart TD
+  PUSH[Push to master or version tag] --> VERIFY[Install dependencies]
+  VERIFY --> BUILD[Type-check and build web]
+  BUILD --> WINDOWS[Windows Electron installer]
+  BUILD --> ANDROID[Android APK]
+  WINDOWS --> ARTIFACTS[Upload artifacts]
+  ANDROID --> ARTIFACTS
+  ARTIFACTS --> TAG{Version tag?}
+  TAG -->|yes| RELEASE[Create GitHub Release]
+  TAG -->|no| DONE[CI complete]

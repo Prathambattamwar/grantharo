@@ -1,0 +1,11 @@
+flowchart LR
+  SELECT[Select text/page] --> CONTEXT[Selection context]
+  CONTEXT --> TYPE{Annotation type}
+  TYPE --> H[Highlight]
+  TYPE --> N[Note]
+  TYPE --> B[Bookmark]
+  H --> DB[(IndexedDB)]
+  N --> DB
+  B --> DB
+  DB --> NOTEBOOK[Notebook]
+  NOTEBOOK --> SOURCE[Open source location]

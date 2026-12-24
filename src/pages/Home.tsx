@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BookOpen, Clock, CheckCircle2, Star, BookMarked, Plus, Activity, FileText } from 'lucide-react';
 import type { Book } from '@/types';
 import { useAppStore } from '@/lib/store';
+import { createBookRecord } from '@/lib/bookFiles';
 import { format } from 'date-fns';
 
 const READING_GOAL_BOOKS = 4;
@@ -25,20 +26,7 @@ export function Home({ books }: { books: Book[] }) {
       setImporting(true);
       try {
         for (const file of files) {
-          const book: Book = {
-            id: crypto.randomUUID(),
-            title: file.name.replace(/\.[^/.]+$/, '') || 'Untitled',
-            author: 'Unknown',
-            format: (((file.name.split('.').pop() as string) || 'epub') as Book['format']),
-            path: URL.createObjectURL(file),
-            size: file.size,
-            progress: 0,
-            status: 'unread',
-            tags: [],
-            collections: [],
-            isFavorite: false,
-            addedAt: new Date().toISOString(),
-          };
+          const book = await createBookRecord(file);
           await addBook(book);
         }
       } finally {

@@ -1,0 +1,7 @@
+flowchart TB
+  SOURCE[GitHub master] --> CI[GitHub verification]
+  SOURCE --> VERCEL[Vercel Git integration]
+  VERCEL --> BUILD[Vite build]
+  BUILD --> STATIC[dist assets]
+  STATIC --> USER[Browser]
+  USER --> LOCAL[(Origin-scoped IndexedDB)]
