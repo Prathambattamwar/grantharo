@@ -10,7 +10,7 @@ function createWindow() {
     minHeight: 600,
     title: 'GRANTHARO — Read deeply. Keep what matters.',
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
     },
